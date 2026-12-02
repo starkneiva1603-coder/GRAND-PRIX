@@ -59,7 +59,18 @@ tr:last-child td{border:0}
 .acts{display:flex;gap:6px}.acts button{padding:5px 10px;font-size:.85rem}
 .empty{text-align:center;color:var(--mut);padding:36px 12px}
 /* chat */
-.chat{display:flex;flex-direction:column;height:calc(100dvh - 190px);min-height:380px;padding:0;overflow:hidden}
+.chat{height:calc(100dvh - 190px);min-height:420px;padding:0;overflow:hidden}
+.cw{display:grid;grid-template-columns:270px 1fr;height:100%}
+.cl,.cv{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.cl{border-right:1px solid var(--bd)}
+#plist{overflow-y:auto;flex:1}
+.pi{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--bd)}
+.pi:hover,.pi.on{background:var(--soft)}
+.pi .av{flex:none}.pi .tx{flex:1;min-width:0}
+.pi .tx small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch{gap:10px;justify-content:flex-start}
+.bk{display:none;padding:4px 12px}
+@media (max-width:700px){.cw{grid-template-columns:1fr}.cw .cv{display:none}.cw.in .cl{display:none}.cw.in .cv{display:flex}.bk{display:inline-block}}
 .ch{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ch small{color:var(--mut)}
 #msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
@@ -130,12 +141,18 @@ dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(2px)}
       </div>
     </div>
 
-    <div id="pC" class="card chat hide">
-      <div class="ch"><div><b>Chat da equipe</b><br><small id="chSub"></small></div></div>
-      <div class="note hide" id="chNote"></div>
-      <div id="msgs"></div>
-      <div class="cf"><input id="ci" placeholder="Digite uma mensagem…" maxlength="500" autocomplete="off"><button class="p" id="cs">Enviar</button></div>
-    </div>
+    <div id="pC" class="card chat hide"><div class="cw" id="cw">
+      <div class="cl">
+        <div class="ch"><b>Conversas</b></div>
+        <div class="note hide" id="chNote"></div>
+        <div id="plist"></div>
+      </div>
+      <div class="cv">
+        <div class="ch"><button class="bk" id="bk">←</button><div><b id="cn"></b><br><small id="chSub"></small></div></div>
+        <div id="msgs"></div>
+        <div class="cf hide" id="cf"><input id="ci" placeholder="Digite uma mensagem…" maxlength="500" autocomplete="off"><button class="p" id="cs">Enviar</button></div>
+      </div>
+    </div></div>
   </div>
 </section>
 
@@ -221,7 +238,7 @@ function save(){sset('epi_data_'+user.email,JSON.stringify(items))}
 function setTab(t){
   tab=t;$('tE').classList.toggle('on',t==='E');$('tC').classList.toggle('on',t==='C');
   $('pE').classList.toggle('hide',t!=='E');$('pC').classList.toggle('hide',t!=='C');
-  if(t==='C'){markRead();drawChat(true);$('ci').focus()}
+  if(t==='C'){chatShow()}
 }
 $('tE').onclick=function(){setTab('E')};$('tC').onclick=function(){setTab('C')};
 
@@ -276,57 +293,100 @@ $('dS').onclick=function(){
   save();$('dlg').close();render();
 };
 
-/* ---- chat ---- */
-async function fetchMsgs(){
-  if(!BASE)return jget('epi_chat',[]);
-  var r=await fetch(BASE+'/chat.json?orderBy="$key"&limitToLast=100');
-  if(!r.ok)throw new Error('http '+r.status);
-  var o=await r.json()||{};
-  return Object.keys(o).sort().map(function(k){return o[k]});
+/* ---- chat entre usuários ---- */
+var peers=[],convs={},cur=null,reads={},lastSig='';
+function k(e){return e.replace(/[^a-z0-9]/g,function(c){return '_'+c.charCodeAt(0).toString(16)})}
+function arr(x){return !x?[]:Array.isArray(x)?x:Object.keys(x).map(function(i){return x[i]})}
+function saveReads(){sset('epi_reads_'+user.email,JSON.stringify(reads))}
+function lastTs(kp){var a=convs[kp]||[];return a.length?a[a.length-1].ts:0}
+function unread(kp){return (convs[kp]||[]).filter(function(m){return m.from!==user.email&&m.ts>(reads[kp]||0)}).length}
+function setNote(t){var n=$('chNote');n.textContent=t||'';n.classList.toggle('hide',!t)}
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+async function fetchAll(){
+  var me=k(user.email);
+  if(!BASE){var us=jget('epi_users',{});
+    return{ps:Object.keys(us).map(function(e){return{name:us[e].name,email:e}}),dm:jget('epi_dm',{})[me]||{}}}
+  var r=await Promise.all([fetch(BASE+'/users.json'),fetch(BASE+'/dm/'+me+'.json')]);
+  if(!r[0].ok||!r[1].ok)throw new Error('http');
+  var u=await r[0].json()||{},d=await r[1].json()||{};
+  return{ps:arr(u),dm:d};
 }
-async function pushMsg(m){
-  if(!BASE){var a=jget('epi_chat',[]);a.push(m);sset('epi_chat',JSON.stringify(a.slice(-200)));return}
-  var r=await fetch(BASE+'/chat.json',{method:'POST',body:JSON.stringify(m)});
-  if(!r.ok)throw new Error('http '+r.status);
+function ingest(d){
+  peers=d.ps.filter(function(p){return p&&p.email&&p.name&&p.email!==user.email});
+  convs={};Object.keys(d.dm||{}).forEach(function(kp){convs[kp]=arr(d.dm[kp]).sort(function(a,b){return a.ts-b.ts})});
 }
-function markRead(){lastSeen=msgs.length?msgs[msgs.length-1].ts:Date.now();$('bd').classList.add('hide')}
-function drawChat(force){
-  var box=$('msgs'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-  box.textContent='';
-  if(!msgs.length){var e=document.createElement('div');e.className='empty';e.textContent='Nenhuma mensagem ainda. Diga olá! 👋';box.appendChild(e)}
-  msgs.forEach(function(m){
-    var me=m.email===user.email,d=document.createElement('div');d.className='m'+(me?' me':'');
-    if(!me){var w=document.createElement('div');w.className='who';w.textContent=m.name;d.appendChild(w)}
-    var t=document.createElement('div');t.textContent=m.text;d.appendChild(t);
-    var h=document.createElement('div');h.className='t';
-    h.textContent=new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});d.appendChild(h);box.appendChild(d);
+function register(){
+  if(!BASE)return;
+  fetch(BASE+'/users/'+k(user.email)+'.json',{method:'PUT',body:JSON.stringify({name:user.name,email:user.email,ts:Date.now()})}).catch(function(){});
+}
+function updBadge(){
+  var n=0;peers.forEach(function(p){n+=unread(k(p.email))});
+  $('bd').textContent=n>99?'99+':n;$('bd').classList.toggle('hide',!n);
+}
+function markRead(){
+  if(cur){var kp=k(cur),t=lastTs(kp);if(t>(reads[kp]||0)){reads[kp]=t;saveReads()}}
+  updBadge();
+}
+function drawList(){
+  var box=$('plist');box.textContent='';
+  if(!peers.length){box.appendChild(mk('div','empty','Nenhum outro usuário ainda. Peça para as pessoas criarem uma conta no site.'));return}
+  peers.slice().sort(function(a,b){return lastTs(k(b.email))-lastTs(k(a.email))||a.name.localeCompare(b.name)}).forEach(function(p){
+    var kp=k(p.email),a=convs[kp]||[],d=mk('div','pi'+(cur===p.email?' on':''));
+    d.appendChild(mk('div','av',p.name.charAt(0).toUpperCase()));
+    var tx=mk('div','tx');tx.appendChild(mk('b','',p.name));tx.appendChild(mk('small','',a.length?a[a.length-1].text:'Toque para conversar'));
+    d.appendChild(tx);
+    var n=unread(kp);if(n){var bd=mk('span','badge',n);bd.style.position='static';d.appendChild(bd)}
+    d.onclick=function(){openConv(p.email)};box.appendChild(d);
+  });
+}
+function drawMsgs(force){
+  var box=$('msgs'),p=peers.filter(function(x){return x.email===cur})[0];
+  var atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.textContent='';
+  $('cf').classList.toggle('hide',!p);
+  $('cn').textContent=p?p.name:'Selecione um usuário';
+  $('chSub').textContent=p?p.email:'Escolha alguém na lista para conversar';
+  if(!p){box.appendChild(mk('div','empty','Suas conversas aparecem aqui 💬'));return}
+  var a=convs[k(p.email)]||[];
+  if(!a.length)box.appendChild(mk('div','empty','Nenhuma mensagem ainda. Diga olá! 👋'));
+  a.forEach(function(m){
+    var d=mk('div','m'+(m.from===user.email?' me':''));
+    d.appendChild(mk('div','',m.text));
+    d.appendChild(mk('div','t',new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})));
+    box.appendChild(d);
   });
   if(force||atEnd)box.scrollTop=box.scrollHeight;
 }
+function openConv(e){cur=e;$('cw').classList.add('in');markRead();drawList();drawMsgs(true);lastSig=sig();$('ci').focus()}
+function sig(){return cur?(convs[k(cur)]||[]).length+':'+lastTs(k(cur)):''}
+function chatShow(){markRead();drawList();drawMsgs(true)}
+$('bk').onclick=function(){cur=null;$('cw').classList.remove('in');drawList();drawMsgs()};
 async function poll(){
   if(!user)return;
   try{
-    var list=await fetchMsgs(),changed=list.length!==msgs.length||(list.length&&list[list.length-1].ts!==(msgs[msgs.length-1]||{}).ts);
-    msgs=list;
-    if(changed){
-      if(tab==='C'){markRead();drawChat()}
-      else{var n=msgs.filter(function(m){return m.ts>lastSeen&&m.email!==user.email}).length;
-        $('bd').textContent=n>99?'99+':n;$('bd').classList.toggle('hide',!n)}
-    }
-    $('chSub').textContent=BASE?'Online · atualiza a cada 3 segundos':'Modo local (somente neste navegador)';
-  }catch(e){$('chSub').textContent='Sem conexão com o chat…'}
+    ingest(await fetchAll());setNote(BASE?'':'Modo local: só aparecem contas criadas neste navegador. Configure FIREBASE_URL para conversar com outros aparelhos.');
+    if(cur&&tab==='C')markRead();updBadge();drawList();
+    var g=sig();if(g!==lastSig){lastSig=g;drawMsgs()}
+  }catch(e){setNote('Sem conexão com o chat…')}
 }
 function startChat(){
-  clearInterval(timer);msgs=[];lastSeen=Date.now();
-  var note=$('chNote');
-  note.classList.toggle('hide',!!BASE);
-  note.textContent='Chat em modo local: só funciona entre abas deste navegador. Configure FIREBASE_URL no index.html para conversar com usuários de outros aparelhos.';
-  fetchMsgs().then(function(l){msgs=l;lastSeen=l.length?l[l.length-1].ts:Date.now()}).catch(function(){}).then(function(){poll();timer=setInterval(poll,BASE?3000:1500)});
+  clearInterval(timer);cur=null;peers=[];convs={};lastSig='';
+  reads=jget('epi_reads_'+user.email,{});$('cw').classList.remove('in');
+  register();drawList();drawMsgs();poll();timer=setInterval(poll,BASE?3000:1500);
 }
 async function send(){
-  var v=$('ci').value.trim();if(!v||!user)return;$('ci').value='';
-  var m={name:user.name,email:user.email,text:v.slice(0,500),ts:Date.now()};
-  try{await pushMsg(m);msgs.push(m);markRead();drawChat(true)}catch(e){$('ci').value=v;$('chSub').textContent='Falha ao enviar. Tente novamente.'}
+  var v=$('ci').value.trim();if(!v||!cur||!user)return;$('ci').value='';
+  var m={from:user.email,name:user.name,text:v.slice(0,500),ts:Date.now()},kp=k(cur),km=k(user.email);
+  try{
+    if(!BASE){
+      var all=jget('epi_dm',{});
+      [[km,kp],[kp,km]].forEach(function(x){all[x[0]]=all[x[0]]||{};var l=arr(all[x[0]][x[1]]);l.push(m);all[x[0]][x[1]]=l.slice(-200)});
+      sset('epi_dm',JSON.stringify(all));
+    }else{
+      var rs=await Promise.all([fetch(BASE+'/dm/'+km+'/'+kp+'.json',{method:'POST',body:JSON.stringify(m)}),fetch(BASE+'/dm/'+kp+'/'+km+'.json',{method:'POST',body:JSON.stringify(m)})]);
+      if(!rs[0].ok||!rs[1].ok)throw new Error('http');
+    }
+    (convs[kp]=convs[kp]||[]).push(m);markRead();drawList();lastSig=sig();drawMsgs(true);
+  }catch(e){$('ci').value=v;setNote('Falha ao enviar. Verifique as regras do Firebase e tente de novo.')}
 }
 $('cs').onclick=send;$('ci').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
 
