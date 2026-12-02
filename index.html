@@ -147,6 +147,7 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
 .cm{padding:8px 12px;background:var(--bg);border-radius:10px;margin-top:6px;font-size:.9rem;overflow-wrap:anywhere}
 .cr{display:flex;gap:8px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ul{display:flex;gap:10px;align-items:center}
 </style>
 </head>
 <body>
@@ -165,6 +166,7 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
     <div id="fPw2" class="hide"><label for="pw2">Confirmar senha</label><input id="pw2" type="password" autocomplete="new-password"></div>
     <div class="err" id="err"></div>
     <button class="p" id="go">Entrar</button>
+    <p style="text-align:center;margin:12px 0 0"><button class="link hide" id="fg">Esqueci minha senha</button></p>
     <p style="text-align:center;margin:16px 0 0;color:var(--mut)"><span id="swTxt"></span> <button class="link" id="sw"></button></p>
   </div>
 </section>
@@ -192,7 +194,7 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
         <div class="bar">
           <input id="q" type="search" placeholder="🔍 Buscar por nome ou CA…">
           <select id="fc"><option value="">Todas as categorias</option></select>
-          <button class="p" id="add">+ Novo EPI</button>
+          <button id="seed">📥 EPIs de exemplo</button><button class="p" id="add">+ Novo EPI</button>
         </div>
         <div class="scroll"><table>
           <thead><tr><th>EPI</th><th>CA</th><th>Categoria</th><th>Quantidade</th><th>Validade</th><th>Situação</th><th></th></tr></thead>
@@ -243,8 +245,10 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
         <p>Conteúdo educativo e resumido. Ele não substitui o texto oficial das normas nem a orientação do técnico ou engenheiro de segurança do trabalho da sua empresa. Confira sempre a versão vigente.</p>
         <p><a href="https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/equipamentos-de-protecao-individual-epi/comunicados-epi/perguntas_e_respostas_sobre_epi" target="_blank" rel="noopener noreferrer">Perguntas e respostas sobre EPI (gov.br)</a></p></div></details>
     </div>
+    <div id="pU" class="card hide"><h2>👥 Usuários</h2><p class="mut" id="uSum" style="margin:0 0 8px"></p><div id="uList"></div></div>
     <div id="pM" class="hide">
-      <div class="card"><h2>Solicitar EPI</h2>
+      <div class="card" style="margin-bottom:14px"><h2>EPIs disponíveis para retirada</h2><div id="cat" class="gp"></div></div>
+      <div class="card" id="rCard"><h2>Solicitar EPI</h2>
         <div class="bar"><select id="rIt"></select><input id="rQ" type="number" min="1" value="1" style="width:90px"><button class="p" id="rGo">Solicitar</button></div>
         <div class="err" id="rMsg"></div></div>
       <div class="card" style="margin-top:14px"><h2>Verificar uso de EPI</h2>
@@ -262,8 +266,10 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
     <div id="pP" class="card hide"><div class="prof"><div class="av big" id="pAv"></div><div class="pf">
       <label for="pF">Foto de perfil</label><input id="pF" type="file" accept="image/*">
       <label for="pN">Nome</label><input id="pN">
+      <label for="pSe">Setor / função</label><input id="pSe" maxlength="40" placeholder="Ex.: Manutenção">
       <label for="pE2">E-mail</label><input id="pE2" disabled>
       <label for="pR2">Tipo de conta</label><input id="pR2" disabled>
+      <div id="fPw3" class="hide"><label for="pPw">Nova senha</label><input id="pPw" type="password" autocomplete="new-password" placeholder="Deixe em branco para manter"></div>
       <div class="err" id="pMsg"></div><button class="p" id="pS">Salvar perfil</button></div></div></div>
     <div id="pC" class="card chat hide"><div class="cw" id="cw">
       <div class="cl">
@@ -309,6 +315,10 @@ var FIREBASE_URL = "https://grand-prix-2c206-default-rtdb.firebaseio.com";
    e responde {ok:true/false, missing:["Luvas"], notes:"texto"}.
    Vazio = apenas verificação manual pelo almoxarifado. */
 var AI_ENDPOINT = "";
+/* Contas reais (login em qualquer aparelho): cole aqui a "Chave de API da Web" do Firebase
+   (Configurações do projeto > Geral) e ative E-mail/Senha em Authentication.
+   Vazio = contas locais (só no navegador de cada pessoa). */
+var FIREBASE_API_KEY = "";
 
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -319,6 +329,18 @@ function sdel(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
 function jget(k,d){try{var v=sget(k);return v?JSON.parse(v):d}catch(e){return d}}
 var mode='login',user=null,items=[],editId=null,tab='E',lastSeen=0,msgs=[],timer=null;
 var BASE=(FIREBASE_URL||'').replace(/\/$/,'');
+var AUTH=!!(BASE&&FIREBASE_API_KEY),tok={id:'',ref:'',exp:0},hb=null;
+async function authCall(ep,body){
+  var r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+ep+'?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'erro');return j;
+}
+function setTok(j){tok.id=j.idToken||j.id_token;tok.ref=j.refreshToken||j.refresh_token;tok.exp=Date.now()+(parseInt(j.expiresIn||j.expires_in)||3600)*1000-60000;sset('epi_rt',tok.ref)}
+async function getTok(){
+  if(!AUTH)return '';if(Date.now()<tok.exp)return tok.id;
+  var r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(tok.ref)});
+  var j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'sessao');setTok(j);return tok.id;
+}
+async function furl(p){var t=await getTok();return BASE+'/'+p+'.json'+(t?'?auth='+encodeURIComponent(t):'')}
 
 function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
 async function hash(pw,salt){try{return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pw)))}catch(e){return btoa(salt+pw)}}
@@ -333,13 +355,14 @@ function setMode(m){
   $('swTxt').textContent=r?'Já tem conta?':'Não tem conta?';
   $('sw').textContent=r?'Entrar':'Criar conta';
   $('authSub').textContent=r?'Crie sua conta para controlar o estoque.':'Entre para gerenciar o estoque.';
-  $('err').textContent='';
+  $('err').textContent='';$('err').className='err';$('fg').classList.toggle('hide',r||!AUTH);
 }
 $('sw').onclick=function(){setMode(mode==='login'?'register':'login')};
 $('go').onclick=async function(){
   var email=$('em').value.trim().toLowerCase(),pw=$('pw').value,users=jget('epi_users',{}),err=$('err');err.textContent='';
   if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Informe um e-mail válido.';return}
   if(pw.length<6){err.textContent='A senha precisa ter ao menos 6 caracteres.';return}
+  if(AUTH){await authGo(email,pw);return}
   if(mode==='register'){
     var nm=$('nm').value.trim();
     if(!nm){err.textContent='Informe seu nome.';return}
@@ -354,14 +377,14 @@ $('go').onclick=async function(){
   }
 };
 ['em','pw','pw2','nm'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()})});
-function login(email){
-  var u=jget('epi_users',{})[email]||{};
-  user={email:email,name:u.name||email,role:u.role||'almox',photo:u.photo||''};sset('epi_session',email);items=[];
+function loginAs(email,u){
+  user={email:email,name:u.name||email,role:u.role||'almox',photo:u.photo||'',setor:u.setor||''};sset('epi_session',email);items=[];
   topbar();['em','pw','pw2','nm'].forEach(function(i){$(i).value=''});
   show('app');buildTabs();render();startChat();startData();
 }
+function login(email){loginAs(email,jget('epi_users',{})[email]||{})}
 function topbar(){$('who').textContent=user.name+' · '+roleName(user.role);setAv($('av'),user.photo,user.name)}
-$('out').onclick=function(){sdel('epi_session');clearInterval(timer);clearInterval(dtimer);dsig='';user=null;items=[];msgs=[];setMode('login');show('auth')};
+$('out').onclick=function(){sdel('epi_session');clearInterval(timer);clearInterval(dtimer);clearInterval(hb);sdel('epi_rt');tok.id=tok.ref='';tok.exp=0;dsig='';user=null;items=[];msgs=[];setMode('login');show('auth')};
 
 
 /* ---- tabs ---- */
@@ -431,7 +454,7 @@ async function fetchAll(){
   var me=k(user.email);
   if(!BASE){var us=jget('epi_users',{});
     return{ps:Object.keys(us).map(function(e){return{name:us[e].name,email:e,role:us[e].role||'almox',photo:us[e].photo}}),dm:jget('epi_dm',{})[me]||{}}}
-  var r=await Promise.all([fetch(BASE+'/users.json'),fetch(BASE+'/dm/'+me+'.json')]);
+  var us2=await Promise.all([furl('users'),furl('dm/'+me)]);var r=await Promise.all(us2.map(function(u){return fetch(u)}));
   if(!r[0].ok||!r[1].ok)throw new Error('http');
   var u=await r[0].json()||{},d=await r[1].json()||{};
   return{ps:arr(u),dm:d};
@@ -442,7 +465,7 @@ function ingest(d){
 }
 function register(){
   if(!BASE)return;
-  fetch(BASE+'/users/'+k(user.email)+'.json',{method:'PUT',body:JSON.stringify({name:user.name,email:user.email,role:user.role,photo:user.photo||'',ts:Date.now()})}).catch(function(){});
+  db.put('users/'+k(user.email),{name:user.name,email:user.email,role:user.role,photo:user.photo||'',setor:user.setor||'',ts:Date.now()}).catch(function(){});
 }
 function updBadge(){
   var n=0;peers.forEach(function(p){n+=unread(k(p.email))});
@@ -507,7 +530,7 @@ async function send(){
       [[km,kp],[kp,km]].forEach(function(x){all[x[0]]=all[x[0]]||{};var l=arr(all[x[0]][x[1]]);l.push(m);all[x[0]][x[1]]=l.slice(-200)});
       sset('epi_dm',JSON.stringify(all));
     }else{
-      var rs=await Promise.all([fetch(BASE+'/dm/'+km+'/'+kp+'.json',{method:'POST',body:JSON.stringify(m)}),fetch(BASE+'/dm/'+kp+'/'+km+'.json',{method:'POST',body:JSON.stringify(m)})]);
+      var uu=await Promise.all([furl('dm/'+km+'/'+kp),furl('dm/'+kp+'/'+km)]);var rs=await Promise.all(uu.map(function(u){return fetch(u,{method:'POST',body:JSON.stringify(m)})}));
       if(!rs[0].ok||!rs[1].ok)throw new Error('http');
     }
     (convs[kp]=convs[kp]||[]).push(m);markRead();drawList();lastSig=sig();drawMsgs(true);
@@ -516,15 +539,16 @@ async function send(){
 $('cs').onclick=send;$('ci').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
 
 /* ---- dados compartilhados, perfil, trabalhador e almoxarifado ---- */
+var SEED=[['seed-capacete','Capacete de segurança','Cabeça',20,5],['seed-plug','Protetor auricular (plug)','Auditivo',60,15],['seed-concha','Protetor auricular (concha)','Auditivo',15,5],['seed-oculos','Óculos de proteção','Olhos e face',25,8],['seed-luvas','Luvas de segurança','Mãos',40,10],['seed-botina','Botina de segurança','Pés',12,4],['seed-pff2','Respirador PFF2','Respiratório',50,15],['seed-colete','Colete refletivo','Corpo',18,5]];
 var EPIS=['Capacete','Óculos de proteção','Protetor auricular','Máscara / respirador','Luvas','Botas de segurança','Colete refletivo','Cinto de segurança'];
-var dtimer=null,dsig='',D={reqs:[],checks:[],ideas:[]},P={},drafts={},vData='',pPhoto=null;
+var dtimer=null,dsig='',D={reqs:[],checks:[],ideas:[],users:[]},P={},drafts={},vData='',pPhoto=null;
 var db={
   get:async function(p){
-    if(BASE){var r=await fetch(BASE+'/'+p+'.json');if(!r.ok)throw new Error('http');return r.json()}
+    if(BASE){var r=await fetch(await furl(p));if(!r.ok)throw new Error('http');return r.json()}
     var n=jget('epi_ldb',{});p.split('/').forEach(function(x){n=n==null?null:n[x]});return n===undefined?null:n;
   },
   put:async function(p,v){
-    if(BASE){var r=await fetch(BASE+'/'+p+'.json',{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)});if(!r.ok)throw new Error('http');return}
+    if(BASE){var r=await fetch(await furl(p),{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)});if(!r.ok)throw new Error('http');return}
     var t=jget('epi_ldb',{}),n=t,a=p.split('/');
     for(var i=0;i<a.length-1;i++){n[a[i]]=n[a[i]]||{};n=n[a[i]]}
     if(v===null)delete n[a[a.length-1]];else n[a[a.length-1]]=v;
@@ -535,6 +559,11 @@ function roleName(r){return r==='worker'?'Trabalhador':'Almoxarifado'}
 function safePhoto(p){return typeof p==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)?p:''}
 function setAv(el,photo,name){var p=safePhoto(photo);el.style.backgroundImage=p?'url("'+p+'")':'';el.textContent=p?'':(name||'?').charAt(0).toUpperCase()}
 function shrink(f,max,q){return new Promise(function(res,rej){var r=new FileReader();r.onerror=rej;r.onload=function(){var im=new Image();im.onerror=rej;im.onload=function(){var sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.src=r.result};r.readAsDataURL(f)})}
+function seedStock(){
+  var have={};items.forEach(function(i){have[i.id]=1});var n=0;
+  SEED.forEach(function(x){if(!have[x[0]]){n++;var it={id:x[0],nome:x[1],ca:'',cat:x[2],qtd:x[3],min:x[4],val:''};items.push(it);stockPut(it)}});
+  render();drawWorker();return n;
+}
 function stockPut(it){db.put('stock/'+it.id,it).catch(function(){})}
 function stockDel(id){db.put('stock/'+id,null).catch(function(){})}
 function byTs(a,b){return b.ts-a.ts}
@@ -543,7 +572,7 @@ function tag(st){return mk('span','tag '+(st==='pendente'?'warn':(st==='recusado
 function pend(x){return x.status==='pendente'}
 
 function buildTabs(){
-  var T=user.role==='almox'?[['E','📦 Estoque'],['R','✅ Solicitações','bdR'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['C','💬 Chat','bd'],['P','👤 Perfil']]:[['M','🦺 Meus EPIs'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['C','💬 Chat','bd'],['P','👤 Perfil']];
+  var T=user.role==='almox'?[['E','📦 Estoque'],['R','✅ Solicitações','bdR'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['U','👥 Usuários'],['C','💬 Chat','bd'],['P','👤 Perfil']]:[['M','🦺 Meus EPIs'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['C','💬 Chat','bd'],['P','👤 Perfil']];
   var box=$('tabs');box.textContent='';
   T.forEach(function(t){var b=mk('button','');b.id='t'+t[0];b.appendChild(document.createTextNode(t[1]));
     if(t[2]){var sp=mk('span','badge hide','0');sp.id=t[2];b.appendChild(sp)}
@@ -551,20 +580,21 @@ function buildTabs(){
   setTab(T[0][0]);
 }
 function setTab(t){
-  tab=t;['E','R','M','I','K','C','P'].forEach(function(x){var b=$('t'+x);if(b)b.classList.toggle('on',x===t);$('p'+x).classList.toggle('hide',x!==t)});
-  if(t==='C')chatShow();if(t==='P')drawProfile();
+  tab=t;['E','R','M','I','K','U','C','P'].forEach(function(x){var b=$('t'+x);if(b)b.classList.toggle('on',x===t);$('p'+x).classList.toggle('hide',x!==t)});
+  if(t==='C')chatShow();if(t==='P')drawProfile();if(t==='U')drawUsers();
 }
 async function loadData(){
   if(!user)return;
   try{
     var r=await Promise.all([db.get('stock'),db.get('requests'),db.get('checks'),db.get('ideas')]);
     if(!r[0]&&user.role==='almox'){var lg=jget('epi_data_'+user.email,[]);if(lg.length){lg.forEach(function(i){stockPut(i)});sdel('epi_data_'+user.email);r[0]=lg}}
+    D.users=await loadUsers();if(tab==='U')drawUsers();
     var sg=JSON.stringify(r);if(sg===dsig)return;dsig=sg;
-    items=arr(r[0]);D.reqs=arr(r[1]).sort(byTs);D.checks=arr(r[2]).sort(byTs);D.ideas=arr(r[3]).sort(byTs);
+    items=arr(r[0]);if(user.role==='almox'&&!items.length&&!sget('epi_seeded')){sset('epi_seeded','1');seedStock()}D.reqs=arr(r[1]).sort(byTs);D.checks=arr(r[2]).sort(byTs);D.ideas=arr(r[3]).sort(byTs);
     render();drawWorker();drawAlmox();drawIdeas();
   }catch(e){}
 }
-function startData(){clearInterval(dtimer);dsig='';D={reqs:[],checks:[],ideas:[]};loadData();dtimer=setInterval(loadData,3000)}
+function startData(){clearInterval(hb);hb=setInterval(function(){if(BASE&&user)db.put('users/'+k(user.email)+'/ts',Date.now()).catch(function(){})},60000);clearInterval(dtimer);dsig='';D={reqs:[],checks:[],ideas:[],users:[]};loadData();dtimer=setInterval(loadData,3000)}
 
 function drawWorker(){
   if(!user)return;
@@ -572,6 +602,14 @@ function drawWorker(){
   items.filter(function(i){return i.qtd>0}).forEach(function(i){var o=mk('option','',i.nome+' ('+i.qtd+' disp.)');o.value=i.id;sel.appendChild(o)});
   if(!sel.options.length){var o=mk('option','','Nenhum EPI disponível');o.value='';sel.appendChild(o)}
   sel.value=v;
+  var cb=$('cat');cb.textContent='';
+  var avl=items.filter(function(i){return i.qtd>0});
+  if(!avl.length)cb.appendChild(mk('div','empty','Nenhum EPI disponível no momento.'));
+  avl.forEach(function(i){
+    var d=mk('div'),a=mk('b','',i.nome),b=mk('small','mut',i.cat+' · '+i.qtd+' disponíveis');a.style.display=b.style.display='block';
+    var g=btn('Solicitar',function(){$('rIt').value=i.id;$('rCard').scrollIntoView({behavior:'smooth'});$('rQ').focus()},'p');g.style.marginTop='8px';
+    d.appendChild(a);d.appendChild(b);d.appendChild(g);cb.appendChild(d);
+  });
   var box=$('hist');box.textContent='';
   var hs=D.reqs.filter(function(x){return x.email===user.email}).map(function(x){return{ts:x.ts,t:'📦 Pedido: '+x.qty+'× '+x.item,st:x.status,n:x.status!=='pendente'&&x.by?'por '+x.by:''}})
    .concat(D.checks.filter(function(x){return x.email===user.email}).map(function(x){return{ts:x.ts,t:'📷 Verificação de uso ('+arr(x.req).length+' EPIs)',st:x.status,n:x.note||''}}));
@@ -619,6 +657,7 @@ function release(q){
   it.qtd-=q.qty;stockPut(it);decide('requests',q,'liberado');
 }
 
+$('seed').onclick=function(){var n=seedStock();alert(n?n+' EPIs de exemplo adicionados. Edite o CA e a validade de cada um.':'Os EPIs de exemplo já estão no estoque.')};
 EPIS.forEach(function(n){var l=mk('label','chip'),i=document.createElement('input');i.type='checkbox';i.value=n;l.appendChild(i);l.appendChild(document.createTextNode(n));$('vList').appendChild(l)});
 $('rGo').onclick=function(){
   var m=$('rMsg'),it=items.filter(function(i){return i.id===$('rIt').value})[0],q=parseInt($('rQ').value)||0;
@@ -647,16 +686,23 @@ $('vGo').onclick=async function(){
   this.disabled=false;
 };
 
-function drawProfile(){pPhoto=null;setAv($('pAv'),user.photo,user.name);$('pN').value=user.name;$('pE2').value=user.email;$('pR2').value=roleName(user.role);$('pMsg').textContent=''}
+function drawProfile(){pPhoto=null;$('pSe').value=user.setor||'';$('pPw').value='';$('fPw3').classList.toggle('hide',!AUTH);setAv($('pAv'),user.photo,user.name);$('pN').value=user.name;$('pE2').value=user.email;$('pR2').value=roleName(user.role);$('pMsg').textContent=''}
 $('pF').onchange=function(){var f=this.files[0];if(!f)return;
   shrink(f,160,0.75).then(function(d){pPhoto=d;setAv($('pAv'),d,user.name)}).catch(function(){$('pMsg').textContent='Não foi possível ler a imagem.'})};
-$('pS').onclick=function(){
-  var nm=$('pN').value.trim(),m=$('pMsg');m.className='err';
+$('pS').onclick=async function(){
+  var nm=$('pN').value.trim(),m=$('pMsg'),pw=$('pPw').value;m.className='err';m.textContent='';
   if(!nm){m.textContent='Informe seu nome.';return}
-  var us=jget('epi_users',{}),u=us[user.email];
-  if(u){u.name=nm;if(pPhoto!==null)u.photo=pPhoto;sset('epi_users',JSON.stringify(us))}
-  user.name=nm;if(pPhoto!==null)user.photo=pPhoto;pPhoto=null;topbar();register();
-  m.className='err ok';m.textContent='Perfil salvo ✅';
+  if(AUTH&&pw&&pw.length<6){m.textContent='A nova senha precisa ter ao menos 6 caracteres.';return}
+  this.disabled=true;
+  try{
+    if(AUTH&&pw)setTok(await authCall('update',{idToken:await getTok(),password:pw,returnSecureToken:true}));
+    var se=$('pSe').value.trim().slice(0,40),us=jget('epi_users',{}),u=us[user.email];
+    if(u){u.name=nm;u.setor=se;if(pPhoto!==null)u.photo=pPhoto;sset('epi_users',JSON.stringify(us))}
+    user.name=nm;user.setor=se;if(pPhoto!==null)user.photo=pPhoto;pPhoto=null;topbar();
+    if(BASE)await db.put('users/'+k(user.email),{name:user.name,email:user.email,role:user.role,photo:user.photo||'',setor:user.setor,ts:Date.now()});
+    $('pPw').value='';m.className='err ok';m.textContent=AUTH&&pw?'Perfil e senha atualizados ✅':'Perfil salvo ✅';
+  }catch(e){m.textContent=authMsg(e.message)}
+  this.disabled=false;
 };
 
 /* ---- ideias, dicas e efeitos ---- */
@@ -701,8 +747,68 @@ $('iGo').onclick=function(){
   $('tipTx').textContent='Dica do dia: '+T[Math.floor(Date.now()/864e5)%T.length];
 })();
 
-var s=sget('epi_session'),users=jget('epi_users',{});
-if(s&&users[s])login(s,users[s].name);else{setMode('login');show('auth')}
+/* ---- contas e usuários ---- */
+function authMsg(m){
+  var M={EMAIL_EXISTS:'Este e-mail já possui conta.',INVALID_LOGIN_CREDENTIALS:'E-mail ou senha incorretos.',EMAIL_NOT_FOUND:'E-mail ou senha incorretos.',INVALID_PASSWORD:'E-mail ou senha incorretos.',USER_DISABLED:'Conta desativada.',OPERATION_NOT_ALLOWED:'Ative E-mail/Senha em Authentication no Firebase.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Aguarde um pouco.',CREDENTIAL_TOO_OLD_LOGIN_REQUIRED:'Saia e entre de novo antes de trocar a senha.',http:'Falha de conexão ou regras do Firebase.'};
+  m=m||'';return M[m.split(' ')[0]]||(/WEAK_PASSWORD/.test(m)?'Senha fraca (mín. 6 caracteres).':m);
+}
+async function enter(email){
+  var u=await db.get('users/'+k(email));
+  if(!u){u={name:email.split('@')[0],email:email,role:'worker',photo:'',setor:'',ts:Date.now()};await db.put('users/'+k(email),u)}
+  loginAs(email,u);
+}
+async function authGo(email,pw){
+  var err=$('err'),gb=$('go');err.className='err';gb.disabled=true;
+  try{
+    if(mode==='register'){
+      var nm=$('nm').value.trim();
+      if(!nm)throw new Error('Informe seu nome.');
+      if(pw!==$('pw2').value)throw new Error('As senhas não coincidem.');
+      setTok(await authCall('signUp',{email:email,password:pw,returnSecureToken:true}));
+      var role=document.querySelector('input[name=role]:checked').value;
+      await db.put('users/'+k(email),{name:nm,email:email,role:role,photo:'',setor:'',ts:Date.now()});
+    }else setTok(await authCall('signInWithPassword',{email:email,password:pw,returnSecureToken:true}));
+    await enter(email);
+  }catch(e){err.textContent=authMsg(e.message)}
+  gb.disabled=false;
+}
+$('fg').onclick=async function(){
+  var e=$('err'),em=$('em').value.trim().toLowerCase();e.className='err';
+  if(!/^\S+@\S+\.\S+$/.test(em)){e.textContent='Digite seu e-mail acima para receber o link.';return}
+  try{await authCall('sendOobCode',{requestType:'PASSWORD_RESET',email:em});e.className='err ok';e.textContent='Se esse e-mail tiver conta, enviamos um link para redefinir a senha.'}
+  catch(x){e.textContent=authMsg(x.message)}
+};
+async function loadUsers(){
+  if(BASE)return arr(await db.get('users'));
+  var us=jget('epi_users',{});
+  return Object.keys(us).map(function(e){return{name:us[e].name,email:e,role:us[e].role||'almox',photo:us[e].photo,setor:us[e].setor,ts:0}});
+}
+function drawUsers(){
+  var box=$('uList');box.textContent='';
+  var l=D.users.filter(function(u){return u&&u.email&&u.name}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  function on(u){return Date.now()-(u.ts||0)<120000}
+  $('uSum').textContent=l.length+' usuários · '+l.filter(function(u){return u.role==='worker'}).length+' trabalhadores · '+l.filter(function(u){return u.role==='almox'}).length+' almoxarifado · '+l.filter(on).length+' online';
+  if(!l.length)box.appendChild(mk('div','empty','Nenhum usuário cadastrado.'));
+  l.forEach(function(u){
+    var d=mk('div','it'),L=mk('div','ul'),av=mk('div','av');setAv(av,u.photo,u.name);
+    var t=mk('div');t.appendChild(mk('b','',u.name));t.appendChild(mk('div','mut',u.email+(u.setor?' · '+u.setor:'')));
+    L.appendChild(av);L.appendChild(t);d.appendChild(L);
+    var r=mk('div','acts');r.appendChild(mk('span','tag '+(u.role==='almox'?'warn':'ok'),roleName(u.role)));
+    r.appendChild(mk('span','tag '+(on(u)?'ok':''),on(u)?'● Online':'Visto '+(u.ts?when(u.ts):'—')));
+    d.appendChild(r);box.appendChild(d);
+  });
+}
+
+(async function(){
+  var s0=sget('epi_session');
+  if(AUTH){
+    var rt=sget('epi_rt');
+    if(s0&&rt){tok.ref=rt;try{await getTok();await enter(s0);return}catch(e){}}
+    setMode('login');show('auth');return;
+  }
+  var users=jget('epi_users',{});
+  if(s0&&users[s0])login(s0);else{setMode('login');show('auth')}
+})();
 })();
 </script>
 </body>
