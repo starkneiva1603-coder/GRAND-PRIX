@@ -935,7 +935,7 @@ function prep(im){var m=Math.min(im.width,im.height);if(m<=2600)return im;var sr
   return half(src,Math.round(im.width*2304/m),Math.round(im.height*2304/m))}
 function openCrop(f){
   var im=new Image();cr.url=URL.createObjectURL(f);
-  im.onerror=function(){URL.revokeObjectURL(cr.url);$('pMsg').className='err';$('pMsg').textContent='Não foi possível ler a imagem.'};
+  im.onerror=function(){URL.revokeObjectURL(cr.url);$('pMsg').className='err';$('pMsg').textContent='Não foi possível ler essa imagem. Use JPG ou PNG (fotos HEIC podem não abrir neste navegador).'};
   im.onload=function(){var g=prep(im);cr.img=g;cr.b=280/Math.min(g.width,g.height);cr.z=1;cr.x=(280-g.width*cr.b)/2;cr.y=(280-g.height*cr.b)/2;$('cZ').value=1;crDraw($('cCv'),$('cCv').width);$('cdlg').showModal()};
   im.src=cr.url;
 }
@@ -949,7 +949,7 @@ function openCrop(f){
   $('cX').onclick=done;
   $('cOk').onclick=function(){
     var hi=crOut(768,0.92),im=new Image();
-    im.onload=function(){var th=half(half(im,384,384),192,192);pHi=hi;pPhoto=th.toDataURL('image/jpeg',0.88);setAv($('pAv'),hi,user.name);syncPhoto();markDirty();done()};
+    im.onload=function(){var th=half(half(im,384,384),192,192);pHi=hi;pPhoto=th.toDataURL('image/jpeg',0.88);setAv($('pAv'),hi,user.name);syncPhoto();markDirty();done();$('pMsg').className='err ok';$('pMsg').textContent='Foto pronta! Clique em "Salvar perfil" para confirmar.'};
     im.src=hi;
   };
 })();
@@ -967,11 +967,12 @@ $('pS').onclick=async function(){
     var vals={setor:pv('pSe').slice(0,40),mat:pv('pMat').slice(0,20),tel:tel,turno:$('pTu').value,bio:pv('pBio').slice(0,160),cal:$('pCal').value,luva:$('pLuva').value,unif:$('pUni').value,emNome:pv('pEn').slice(0,60),emTel:et,sangue:$('pSg').value,capa:pCapa};
     var us=jget('epi_users',{}),u=us[user.email];
     if(u){u.name=nm;if(pPhoto!==null)u.photo=pPhoto;Object.keys(vals).forEach(function(f){u[f]=vals[f]});sset('epi_users',JSON.stringify(us))}
-    if(pPhoto!==null){await db.put('photos/av_'+k(user.email),pHi||null);P['av_'+k(user.email)]=pHi||'';pHi=null}
+    var photoWarn='';
+    if(pPhoto!==null){try{await db.put('photos/av_'+k(user.email),pHi||null);P['av_'+k(user.email)]=pHi||''}catch(pe){photoWarn=1;P['av_'+k(user.email)]=''}pHi=null}
     user.name=nm;Object.keys(vals).forEach(function(f){user[f]=vals[f]});if(pPhoto!==null)user.photo=pPhoto;pPhoto=null;pDirty=false;topbar();
     if(BASE)await db.put('users/'+k(user.email),uRec());
-    $('pPw').value=$('pPw2').value='';syncPhoto();drawProfileHead();drawProfileStats();m.className='err ok';m.textContent=AUTH&&pw?'Perfil e senha atualizados ✅':'Perfil salvo ✅';
-  }catch(e){m.textContent=authMsg(e.message)}
+    $('pPw').value=$('pPw2').value='';syncPhoto();drawProfileHead();drawProfileStats();m.className='err ok';m.textContent=photoWarn?'Perfil salvo ✅ (foto em qualidade reduzida: libere o caminho "photos" nas regras do Firebase)':AUTH&&pw?'Perfil e senha atualizados ✅':'Perfil salvo ✅';
+  }catch(e){m.className='err';m.textContent='Não foi possível salvar: '+authMsg(e.message||'erro');console.error(e)}
   this.disabled=false;
 };
 function openUser(e){
