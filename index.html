@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Estoque de EPI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🦺%3C/text%3E%3C/svg%3E">
+<title>SNE safe · Gestão de EPI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23ea580c'/%3E%3Cpath d='M24 6 38 11v10c0 9-6 15-14 19C16 36 10 30 10 21V11z' fill='%23fff'/%3E%3Cpath d='M17 25a7 7 0 0 1 14 0v1H17z' fill='%23ea580c'/%3E%3Crect x='15' y='26' width='18' height='2.6' rx='1.3' fill='%23ea580c'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f3f4f7;--card:#fff;--tx:#1a1d23;--mut:#6b7280;--bd:#e3e6ec;--pri:#ea580c;--pri2:#f97316;--prit:#fff;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--soft:#fff4ec;--sh:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.05)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1115;--card:#181b21;--tx:#eef0f4;--mut:#9aa3b2;--bd:#292e37;--pri:#fb923c;--pri2:#f97316;--prit:#17191e;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--soft:#2a1f17;--sh:none}}
@@ -102,14 +102,59 @@ dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(2px)}
 .kc img{width:140px;height:180px;object-fit:cover;border-radius:10px;background:var(--bg)}.kc .kb{flex:1;min-width:200px}
 .tabs{max-width:100%;overflow-x:auto}.tabs button{white-space:nowrap}
 @media (max-width:560px){.tabs button{padding:9px 10px;font-size:.85rem}}
+body{background:radial-gradient(700px 420px at 92% -5%,var(--soft),transparent),radial-gradient(600px 420px at -5% 45%,color-mix(in srgb,var(--pri) 7%,transparent),transparent),var(--bg);background-attachment:fixed}
+.bt{font-weight:600;letter-spacing:.01em}.bt b{background:linear-gradient(135deg,var(--pri2),#dc2626);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;letter-spacing:.04em}
+h1.bt{font-size:1.9rem;line-height:1.1}.brand .bt{font-size:1.2rem}
+.logo svg{width:68%;height:68%}.logo{box-shadow:0 6px 18px rgba(234,88,12,.4)}.ac .logo{animation:fl 3.2s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
+@keyframes pl{50%{box-shadow:0 0 0 6px rgba(220,38,38,.18)}}
+#pE,#pR,#pM,#pI,#pK,#pC,#pP{animation:fu .4s ease}
+.ac{animation:pop .5s ease;backdrop-filter:blur(8px)}
+#auth{position:relative;overflow:hidden}
+#auth::before,#auth::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;z-index:0;animation:fl 9s ease-in-out infinite}
+#auth::before{width:340px;height:340px;background:var(--pri2);top:-90px;left:-70px}
+#auth::after{width:300px;height:300px;background:#dc2626;bottom:-80px;right:-60px;animation-delay:-4s}
+.ac{position:relative;z-index:1}
+.top{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px)}
+.card{transition:transform .25s,box-shadow .25s,border-color .25s}
+.stat:hover,.idea:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(234,88,12,.18);border-color:var(--pri)}
+.stat .ic{transition:transform .3s}.stat:hover .ic{transform:scale(1.15) rotate(-6deg)}
+button{transition:transform .15s,border-color .15s,box-shadow .2s}button:active{transform:scale(.96)}
+button.p{position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(234,88,12,.35)}
+button.p:hover{box-shadow:0 6px 20px rgba(234,88,12,.5);transform:translateY(-1px)}
+button.p::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-130%);transition:transform .6s}
+button.p:hover::after{transform:translateX(130%)}
+.tabs button.on{box-shadow:0 4px 14px rgba(234,88,12,.4)}.tabs button{transition:.2s}
+.badge{animation:pl 1.8s infinite}
+tbody tr{transition:background .2s}tbody tr:hover{background:var(--soft)}
+textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);outline:none;resize:vertical}
+textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--soft)}
+.m{animation:pop .25s ease}
+.tip{background:linear-gradient(135deg,var(--pri2),#dc2626);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px;font-weight:600;box-shadow:0 8px 24px rgba(234,88,12,.3);animation:pop .5s ease}
+details{border:1px solid var(--bd);border-radius:14px;margin-bottom:10px;background:var(--card);overflow:hidden;transition:border-color .2s}
+details[open],details:hover{border-color:var(--pri)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";margin-left:auto;color:var(--pri);font-size:1.2rem}
+details[open] summary::after{content:"－"}
+details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .35s}
+.dc ul,.dc ol{margin:6px 0;padding-left:22px}.dc li{margin:5px 0}.dc a{color:var(--pri);font-weight:600}
+.gp{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.gp div{border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--bg);font-size:.9rem;transition:transform .2s}.gp div:hover{transform:translateY(-3px)}
+.idea .ih{display:flex;align-items:center;gap:10px;margin-bottom:8px}.idea p{margin:6px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm{padding:8px 12px;background:var(--bg);border-radius:10px;margin-top:6px;font-size:.9rem;overflow-wrap:anywhere}
+.cr{display:flex;gap:8px;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <section id="auth" class="hide">
   <div class="card ac">
-    <div class="logo">🦺</div>
-    <h1>Estoque de EPI</h1>
+    <div class="logo"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 6 38 11v10c0 9-6 15-14 19C16 36 10 30 10 21V11z" fill="#fff" fill-opacity=".96"/><path d="M17 25a7 7 0 0 1 14 0v1H17z" fill="#ea580c"/><rect x="15" y="26" width="18" height="2.6" rx="1.3" fill="#ea580c"/><rect x="22.6" y="15" width="2.8" height="5" rx="1.2" fill="#ea580c"/></svg></div>
+    <h1 class="bt"><b>SNE</b> safe</h1>
     <p style="color:var(--mut);margin:4px 0 0" id="authSub"></p>
     <div id="fName" class="hide"><label for="nm">Nome</label><input id="nm" autocomplete="name"></div>
     <div id="fRole" class="hide"><label>Tipo de conta</label><div class="roles">
@@ -126,7 +171,7 @@ dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(2px)}
 
 <section id="app" class="hide">
   <div class="top"><div class="tin">
-    <div class="brand"><div class="logo">🦺</div>Estoque de EPI</div>
+    <div class="brand"><div class="logo"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 6 38 11v10c0 9-6 15-14 19C16 36 10 30 10 21V11z" fill="#fff" fill-opacity=".96"/><path d="M17 25a7 7 0 0 1 14 0v1H17z" fill="#ea580c"/><rect x="15" y="26" width="18" height="2.6" rx="1.3" fill="#ea580c"/><rect x="22.6" y="15" width="2.8" height="5" rx="1.2" fill="#ea580c"/></svg></div><span class="bt"><b>SNE</b> safe</span></div>
     <div class="sp"></div>
     <span class="uname" id="who" style="color:var(--mut)"></span>
     <div class="av" id="av"></div>
@@ -157,6 +202,47 @@ dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(2px)}
       </div>
     </div>
 
+    <div id="pI" class="hide">
+      <div class="card"><h2>💡 Caixa de ideias</h2>
+        <p class="mut" style="margin:0 0 10px">Sugira melhorias de segurança, EPIs ou processos. Todos podem curtir e comentar.</p>
+        <textarea id="iT" maxlength="500" rows="3" placeholder="Escreva sua ideia…"></textarea>
+        <div class="err" id="iMsg"></div><button class="p" id="iGo">Publicar ideia</button></div>
+      <div id="iList" style="margin-top:14px;display:grid;gap:14px"></div>
+    </div>
+    <div id="pK" class="hide">
+      <div class="tip">🛡️ <span id="tipTx"></span></div>
+      <details open><summary>🦺 O que é EPI e quando usar</summary><div class="dc">
+        <p>EPI é todo dispositivo ou produto de uso individual destinado a proteger a saúde e a integridade física do trabalhador. Para valer como EPI, o equipamento precisa ser adequado ao risco e ter <b>CA (Certificado de Aprovação)</b> válido, cujo número deve constar no próprio equipamento.</p>
+        <p>O EPI complementa as demais medidas, seguindo a hierarquia de prevenção: primeiro eliminar ou reduzir o risco na fonte, depois proteção coletiva e medidas administrativas. Ele protege, mas não elimina o perigo.</p></div></details>
+      <details><summary>📜 NR-6: o dever de cada um</summary><div class="dc">
+        <b>A empresa deve:</b><ul><li>Adquirir somente EPI com CA e adequado ao risco da atividade</li><li>Fornecer gratuitamente, em perfeito estado de conservação e funcionamento</li><li>Orientar, treinar e tornar obrigatório o uso</li><li>Substituir quando danificado ou extraviado, além de higienizar e fazer a manutenção</li><li>Registrar o fornecimento ao empregado (livro, ficha ou sistema)</li></ul>
+        <b>O trabalhador deve:</b><ul><li>Usar o EPI apenas para a finalidade a que se destina</li><li>Responsabilizar-se pela guarda e conservação</li><li>Cumprir as orientações de uso, ajuste, limpeza e armazenamento</li><li>Conferir o que recebeu e assinar o registro de entrega</li><li>Comunicar qualquer alteração que torne o EPI impróprio para uso</li></ul></div></details>
+      <details><summary>📚 Normas técnicas e NRs relacionadas</summary><div class="dc"><ul>
+        <li><b>NR-6</b>: requisitos para aprovação, comercialização e fornecimento de EPI.</li>
+        <li><b>NR-10</b>: segurança em instalações e serviços em eletricidade. Em serviços elétricos, o EPI (luvas isolantes, calçado, capacete e vestimenta adequados ao risco e à classe de tensão) deve ter CA e seguir os procedimentos da empresa.</li>
+        <li><b>NBR 5410</b> (ABNT): instalações elétricas de baixa tensão. É uma norma sobre como a instalação deve ser projetada, executada e mantida, e não uma norma de EPI. Instalação correta e EPI atuam juntos contra choque elétrico e outros riscos.</li>
+        <li><b>NR-35</b>: trabalho em altura. Envolve cinto de segurança tipo paraquedista, talabarte, trava-quedas e pontos de ancoragem.</li>
+        <li><b>NR-15</b> (Anexo 1): ruído. O limite de exposição contínua é 85 dB(A) para 8 horas; acima disso, o controle e o protetor auricular são essenciais.</li>
+        <li><b>NR-12</b>: segurança em máquinas. Proteções e dispositivos vêm primeiro, e o EPI complementa.</li>
+        <li><b>ABNT NBR ISO 20345</b>: requisitos de calçado de segurança (confira a versão vigente).</li></ul></div></details>
+      <details><summary>🧍 Qual EPI para cada parte do corpo</summary><div class="dc"><div class="gp">
+        <div><b>⛑️ Cabeça</b><br>Capacete contra impactos e queda de objetos. Para eletricidade, use o adequado ao risco.</div>
+        <div><b>🥽 Olhos e face</b><br>Óculos ou protetor facial contra partículas, respingos e radiação.</div>
+        <div><b>🎧 Auditivo</b><br>Protetor de inserção ou concha. Encaixe correto durante toda a exposição.</div>
+        <div><b>😷 Respiratório</b><br>Respirador compatível com o contaminante (poeira, gás, vapor).</div>
+        <div><b>🧤 Mãos</b><br>Luvas conforme o risco: corte, químico, calor ou eletricidade.</div>
+        <div><b>🥾 Pés</b><br>Botina ou bota de segurança com biqueira e solado adequados.</div>
+        <div><b>🦺 Corpo</b><br>Colete refletivo, avental, macacão e vestimentas específicas ao risco.</div>
+        <div><b>🧗 Quedas</b><br>Cinto tipo paraquedista, talabarte e trava-quedas em altura.</div></div></div></details>
+      <details><summary>✅ Checklist antes de usar</summary><div class="dc"><ol>
+        <li>O CA está impresso no equipamento e está válido?</li><li>O EPI é o indicado para o risco da tarefa?</li><li>Há trincas, rasgos, desgaste ou peças soltas?</li><li>O tamanho e o ajuste estão corretos (fivelas, tiras, vedação)?</li><li>Recebi treinamento para usar este equipamento?</li></ol>
+        <b>Depois do uso:</b> higienize, guarde conforme orientação do fabricante e avise o almoxarifado se algo estiver danificado.</div></details>
+      <details><summary>⚠️ Erros comuns</summary><div class="dc"><ul>
+        <li>Usar EPI sem CA, vencido ou danificado</li><li>Improvisar ou modificar o equipamento</li><li>Emprestar o EPI para outra pessoa</li><li>Tirar o protetor "só um pouquinho" durante a exposição</li><li>Guardar o EPI amassado, molhado ou exposto ao sol e a produtos químicos</li><li>Ignorar sinais de desgaste em vez de pedir a troca</li></ul></div></details>
+      <details><summary>🔎 Fontes e aviso</summary><div class="dc">
+        <p>Conteúdo educativo e resumido. Ele não substitui o texto oficial das normas nem a orientação do técnico ou engenheiro de segurança do trabalho da sua empresa. Confira sempre a versão vigente.</p>
+        <p><a href="https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/equipamentos-de-protecao-individual-epi/comunicados-epi/perguntas_e_respostas_sobre_epi" target="_blank" rel="noopener noreferrer">Perguntas e respostas sobre EPI (gov.br)</a></p></div></details>
+    </div>
     <div id="pM" class="hide">
       <div class="card"><h2>Solicitar EPI</h2>
         <div class="bar"><select id="rIt"></select><input id="rQ" type="number" min="1" value="1" style="width:90px"><button class="p" id="rGo">Solicitar</button></div>
@@ -313,8 +399,8 @@ function render(){
   });
   $('emp').classList.toggle('hide',list.length>0);
   var st=items.map(status);
-  $('sT').textContent=items.length;$('sQ').textContent=items.reduce(function(a,i){return a+i.qtd},0);
-  $('sL').textContent=st.filter(function(s){return s.l}).length;$('sV').textContent=st.filter(function(s){return s.v}).length;
+  countTo($('sT'),items.length);countTo($('sQ'),items.reduce(function(a,i){return a+i.qtd},0));
+  countTo($('sL'),st.filter(function(s){return s.l}).length);countTo($('sV'),st.filter(function(s){return s.v}).length);
 }
 $('q').oninput=render;$('fc').onchange=render;
 function move(id,d){items.forEach(function(i){if(i.id===id)i.qtd=Math.max(0,i.qtd+d)});var t=items.filter(function(i){return i.id===id})[0];if(t)stockPut(t);render()}
@@ -431,7 +517,7 @@ $('cs').onclick=send;$('ci').addEventListener('keydown',function(e){if(e.key==='
 
 /* ---- dados compartilhados, perfil, trabalhador e almoxarifado ---- */
 var EPIS=['Capacete','Óculos de proteção','Protetor auricular','Máscara / respirador','Luvas','Botas de segurança','Colete refletivo','Cinto de segurança'];
-var dtimer=null,dsig='',D={reqs:[],checks:[]},P={},drafts={},vData='',pPhoto=null;
+var dtimer=null,dsig='',D={reqs:[],checks:[],ideas:[]},P={},drafts={},vData='',pPhoto=null;
 var db={
   get:async function(p){
     if(BASE){var r=await fetch(BASE+'/'+p+'.json');if(!r.ok)throw new Error('http');return r.json()}
@@ -457,7 +543,7 @@ function tag(st){return mk('span','tag '+(st==='pendente'?'warn':(st==='recusado
 function pend(x){return x.status==='pendente'}
 
 function buildTabs(){
-  var T=user.role==='almox'?[['E','📦 Estoque'],['R','✅ Solicitações','bdR'],['C','💬 Chat','bd'],['P','👤 Perfil']]:[['M','🦺 Meus EPIs'],['C','💬 Chat','bd'],['P','👤 Perfil']];
+  var T=user.role==='almox'?[['E','📦 Estoque'],['R','✅ Solicitações','bdR'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['C','💬 Chat','bd'],['P','👤 Perfil']]:[['M','🦺 Meus EPIs'],['I','💡 Ideias'],['K','🛡️ Conscientização'],['C','💬 Chat','bd'],['P','👤 Perfil']];
   var box=$('tabs');box.textContent='';
   T.forEach(function(t){var b=mk('button','');b.id='t'+t[0];b.appendChild(document.createTextNode(t[1]));
     if(t[2]){var sp=mk('span','badge hide','0');sp.id=t[2];b.appendChild(sp)}
@@ -465,20 +551,20 @@ function buildTabs(){
   setTab(T[0][0]);
 }
 function setTab(t){
-  tab=t;['E','R','M','C','P'].forEach(function(x){var b=$('t'+x);if(b)b.classList.toggle('on',x===t);$('p'+x).classList.toggle('hide',x!==t)});
+  tab=t;['E','R','M','I','K','C','P'].forEach(function(x){var b=$('t'+x);if(b)b.classList.toggle('on',x===t);$('p'+x).classList.toggle('hide',x!==t)});
   if(t==='C')chatShow();if(t==='P')drawProfile();
 }
 async function loadData(){
   if(!user)return;
   try{
-    var r=await Promise.all([db.get('stock'),db.get('requests'),db.get('checks')]);
+    var r=await Promise.all([db.get('stock'),db.get('requests'),db.get('checks'),db.get('ideas')]);
     if(!r[0]&&user.role==='almox'){var lg=jget('epi_data_'+user.email,[]);if(lg.length){lg.forEach(function(i){stockPut(i)});sdel('epi_data_'+user.email);r[0]=lg}}
     var sg=JSON.stringify(r);if(sg===dsig)return;dsig=sg;
-    items=arr(r[0]);D.reqs=arr(r[1]).sort(byTs);D.checks=arr(r[2]).sort(byTs);
-    render();drawWorker();drawAlmox();
+    items=arr(r[0]);D.reqs=arr(r[1]).sort(byTs);D.checks=arr(r[2]).sort(byTs);D.ideas=arr(r[3]).sort(byTs);
+    render();drawWorker();drawAlmox();drawIdeas();
   }catch(e){}
 }
-function startData(){clearInterval(dtimer);dsig='';D={reqs:[],checks:[]};loadData();dtimer=setInterval(loadData,3000)}
+function startData(){clearInterval(dtimer);dsig='';D={reqs:[],checks:[],ideas:[]};loadData();dtimer=setInterval(loadData,3000)}
 
 function drawWorker(){
   if(!user)return;
@@ -572,6 +658,48 @@ $('pS').onclick=function(){
   user.name=nm;if(pPhoto!==null)user.photo=pPhoto;pPhoto=null;topbar();register();
   m.className='err ok';m.textContent='Perfil salvo ✅';
 };
+
+/* ---- ideias, dicas e efeitos ---- */
+function countTo(el,n){
+  var f=parseInt(el.textContent)||0;if(f===n){el.textContent=n;return}
+  var t0=performance.now();(function st(t){var p=Math.min(1,(t-t0)/500);el.textContent=Math.round(f+(n-f)*p);if(p<1)requestAnimationFrame(st)})(t0);
+}
+function drawIdeas(){
+  if(!user)return;
+  var box=$('iList');box.textContent='';
+  if(!D.ideas.length)box.appendChild(mk('div','empty','Nenhuma ideia ainda. Seja o primeiro a sugerir! 💡'));
+  D.ideas.slice(0,30).forEach(function(x){
+    var c=mk('div','card idea'),h=mk('div','ih'),av=mk('div','av');setAv(av,'',x.name);h.appendChild(av);
+    var w=mk('div');w.appendChild(mk('b','',x.name));w.appendChild(mk('div','mut',when(x.ts)));h.appendChild(w);
+    if(x.email===user.email||user.role==='almox'){
+      var d=btn('Excluir',function(){if(confirm('Excluir esta ideia?'))db.put('ideas/'+x.id,null).then(function(){dsig='';loadData()}).catch(function(){})},'d');d.style.marginLeft='auto';h.appendChild(d);
+    }
+    c.appendChild(h);c.appendChild(mk('p','',x.text));
+    var me=k(user.email),lk=Object.keys(x.likes||{}),on=lk.indexOf(me)>-1;
+    c.appendChild(btn((on?'❤️ ':'🤍 ')+lk.length,function(){db.put('ideas/'+x.id+'/likes/'+me,on?null:true).then(function(){dsig='';loadData()}).catch(function(){})}));
+    arr(x.c).sort(function(a,b){return a.ts-b.ts}).forEach(function(m){
+      var e=mk('div','cm');e.appendChild(mk('b','',m.name+': '));e.appendChild(document.createTextNode(m.text));c.appendChild(e);
+    });
+    var r=mk('div','cr'),inp=document.createElement('input');inp.placeholder='Comentar…';inp.maxLength=300;inp.value=drafts['c'+x.id]||'';
+    inp.oninput=function(){drafts['c'+x.id]=inp.value};
+    function go(){
+      var t=inp.value.trim().slice(0,300);if(!t)return;var cid=rnd();
+      db.put('ideas/'+x.id+'/c/'+cid,{id:cid,name:user.name,email:user.email,text:t,ts:Date.now()}).then(function(){drafts['c'+x.id]='';dsig='';loadData()}).catch(function(){alert('Falha ao comentar. Verifique as regras do Firebase.')});
+    }
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+    r.appendChild(inp);r.appendChild(btn('Enviar',go,'p'));c.appendChild(r);box.appendChild(c);
+  });
+}
+$('iGo').onclick=function(){
+  var m=$('iMsg'),t=$('iT').value.trim().slice(0,500);m.className='err';m.textContent='';
+  if(!t){m.textContent='Escreva sua ideia primeiro.';return}
+  var id=rnd(),x={id:id,email:user.email,name:user.name,text:t,ts:Date.now()};
+  db.put('ideas/'+id,x).then(function(){$('iT').value='';D.ideas.unshift(x);drawIdeas();m.className='err ok';m.textContent='Ideia publicada! 💡'}).catch(function(){m.textContent='Falha ao publicar. Verifique as regras do Firebase.'});
+};
+(function(){
+  var T=['EPI só vale com CA válido: confira o número impresso no equipamento antes de usar.','O EPI é a última barreira: ele protege, mas não elimina o risco. Comunique situações inseguras.','Capacete trincado, luva furada ou óculos muito riscado? Peça a troca. Equipamento danificado não protege.','Ajuste importa: tamanho errado ou fivela frouxa reduz a proteção.','Protetor auricular só funciona se estiver bem encaixado durante toda a exposição ao ruído.','Em trabalho em altura, confira cinto, talabarte e ponto de ancoragem antes de cada uso.','Higienize e guarde o EPI conforme a orientação do fabricante, longe de calor, solventes e sol direto.','Sentiu que o EPI não está adequado? Avise o responsável. Comunicar é dever do trabalhador.'];
+  $('tipTx').textContent='Dica do dia: '+T[Math.floor(Date.now()/864e5)%T.length];
+})();
 
 var s=sget('epi_session'),users=jget('epi_users',{});
 if(s&&users[s])login(s,users[s].name);else{setMode('login');show('auth')}
