@@ -357,7 +357,7 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
   </div>
 </section>
 
-<dialog id="cdlg"><h2>Ajustar foto</h2><canvas id="cCv" width="280" height="280" style="width:100%;max-width:280px;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;display:block;margin:12px auto;background:#fff"></canvas><label for="cZ">Zoom</label><input id="cZ" type="range" min="1" max="3" step="0.01" value="1"><p class="mut" style="margin:8px 0 0">Arraste para enquadrar a foto.</p><div class="end"><button id="cX" type="button">Cancelar</button><button class="p" id="cOk" type="button">Usar foto</button></div></dialog>
+<dialog id="cdlg"><h2>Ajustar foto</h2><canvas id="cCv" width="560" height="560" style="width:100%;max-width:280px;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;display:block;margin:12px auto;background:#fff"></canvas><label for="cZ">Zoom</label><input id="cZ" type="range" min="1" max="3" step="0.01" value="1"><p class="mut" style="margin:8px 0 0">Arraste para enquadrar a foto.</p><div class="end"><button id="cX" type="button">Cancelar</button><button class="p" id="cOk" type="button">Usar foto</button></div></dialog>
 
 <dialog id="vdlg" class="vd"><div id="vBody"></div><div class="end vend" id="vAct"></div></dialog>
 
@@ -828,24 +828,27 @@ function crS(){return cr.b*cr.z}
 function crClamp(){var s0=crS();cr.x=Math.min(0,Math.max(280-cr.img.width*s0,cr.x));cr.y=Math.min(0,Math.max(280-cr.img.height*s0,cr.y))}
 function crDraw(cv,n){var c=cv.getContext('2d'),f=n/280,s0=crS();c.fillStyle='#fff';c.fillRect(0,0,n,n);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cr.img,cr.x*f,cr.y*f,cr.img.width*s0*f,cr.img.height*s0*f)}
 function crOut(n,q){var cv=document.createElement('canvas');cv.width=cv.height=n;crDraw(cv,n);return cv.toDataURL('image/jpeg',q)}
+function half(src,w,h){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);return c}
+function prep(im){var m=Math.min(im.width,im.height);if(m<=2600)return im;var src=im,w=im.width,h=im.height,f=2304/m;
+  while(f<0.5){w=Math.round(w/2);h=Math.round(h/2);src=half(src,w,h);f*=2}
+  return half(src,Math.round(im.width*2304/m),Math.round(im.height*2304/m))}
 function openCrop(f){
   var im=new Image();cr.url=URL.createObjectURL(f);
   im.onerror=function(){URL.revokeObjectURL(cr.url);$('pMsg').className='err';$('pMsg').textContent='Não foi possível ler a imagem.'};
-  im.onload=function(){cr.img=im;cr.b=280/Math.min(im.width,im.height);cr.z=1;cr.x=(280-im.width*cr.b)/2;cr.y=(280-im.height*cr.b)/2;$('cZ').value=1;crDraw($('cCv'),280);$('cdlg').showModal()};
+  im.onload=function(){var g=prep(im);cr.img=g;cr.b=280/Math.min(g.width,g.height);cr.z=1;cr.x=(280-g.width*cr.b)/2;cr.y=(280-g.height*cr.b)/2;$('cZ').value=1;crDraw($('cCv'),$('cCv').width);$('cdlg').showModal()};
   im.src=cr.url;
 }
 (function(){
   var cv=$('cCv'),lx=0,ly=0,dn=false;
   cv.onpointerdown=function(e){dn=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
   cv.onpointerup=cv.onpointercancel=function(){dn=false;cv.style.cursor='grab'};
-  cv.onpointermove=function(e){if(!dn)return;var r=280/cv.clientWidth;cr.x+=(e.clientX-lx)*r;cr.y+=(e.clientY-ly)*r;lx=e.clientX;ly=e.clientY;crClamp();crDraw(cv,280)};
-  $('cZ').oninput=function(){var o=crS(),cx=(140-cr.x)/o,cy=(140-cr.y)/o;cr.z=parseFloat(this.value);var n=crS();cr.x=140-cx*n;cr.y=140-cy*n;crClamp();crDraw(cv,280)};
+  cv.onpointermove=function(e){if(!dn)return;var r=280/cv.clientWidth;cr.x+=(e.clientX-lx)*r;cr.y+=(e.clientY-ly)*r;lx=e.clientX;ly=e.clientY;crClamp();crDraw(cv,cv.width)};
+  $('cZ').oninput=function(){var o=crS(),cx=(140-cr.x)/o,cy=(140-cr.y)/o;cr.z=parseFloat(this.value);var n=crS();cr.x=140-cx*n;cr.y=140-cy*n;crClamp();crDraw(cv,cv.width)};
   function done(){URL.revokeObjectURL(cr.url);cr.img=null;$('cdlg').close()}
   $('cX').onclick=done;
   $('cOk').onclick=function(){
-    var hi=crOut(512,0.9),th=document.createElement('canvas'),im=new Image();
-    im.onload=function(){th.width=th.height=192;var c=th.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(im,0,0,192,192);
-      pHi=hi;pPhoto=th.toDataURL('image/jpeg',0.84);setAv($('pAv'),hi,user.name);syncPhoto();markDirty();done()};
+    var hi=crOut(768,0.92),im=new Image();
+    im.onload=function(){var th=half(half(im,384,384),192,192);pHi=hi;pPhoto=th.toDataURL('image/jpeg',0.88);setAv($('pAv'),hi,user.name);syncPhoto();markDirty();done()};
     im.src=hi;
   };
 })();
