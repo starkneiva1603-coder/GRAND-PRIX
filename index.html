@@ -183,6 +183,9 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
 .rs{margin-top:14px;background:var(--soft);border-radius:14px;padding:6px 14px 8px}.rs small{display:block;color:var(--mut);padding-top:6px}
 .vend{padding:0 22px 20px;margin-top:10px}.clk{cursor:pointer}
 @media (max-width:820px){.pgrid{grid-template-columns:1fr}}
+.chip.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:4px;width:fit-content;max-width:100%}.seg button{border:0;background:none;padding:7px 14px;border-radius:9px;color:var(--mut);font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--pri2),var(--pri));color:var(--prit)}
+.it-t{margin:0 0 6px;font-size:1.05rem}.itg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.itg .mchip{margin:0}.iform{border-top:3px solid var(--pri)}
 </style>
 </head>
 <body>
@@ -240,11 +243,16 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
     </div>
 
     <div id="pI" class="hide">
-      <div class="card"><h2>💡 Caixa de ideias</h2>
-        <p class="mut" style="margin:0 0 10px">Sugira melhorias de segurança, EPIs ou processos. Todos podem curtir e comentar.</p>
-        <textarea id="iT" maxlength="500" rows="3" placeholder="Escreva sua ideia…"></textarea>
+      <div class="card iform"><h2>💡 Caixa de ideias</h2>
+        <p class="mut" style="margin:0 0 4px">Boas ideias dizem qual é o problema e como resolver. Todos podem curtir e comentar.</p>
+        <label for="iTi">Título da ideia</label><input id="iTi" maxlength="80" placeholder="Ex.: Suporte para guardar capacetes no vestiário">
+        <label>Categoria</label><div id="iCt"></div>
+        <div class="row"><div><label>Impacto esperado</label><div class="seg" id="iIp"></div></div><div><label for="iLo">Onde aplicar (opcional)</label><input id="iLo" maxlength="60" placeholder="Ex.: Almoxarifado, Linha 2"></div></div>
+        <label for="iT">Descreva a ideia</label><textarea id="iT" maxlength="600" rows="4" placeholder="Qual problema você viu? Como isso ajudaria na segurança?"></textarea><div class="cnt" id="iCn">0/600</div>
+        <label class="chip" style="margin-top:8px"><input type="checkbox" id="iAn"> 🕶️ Publicar como anônimo</label>
         <div class="err" id="iMsg"></div><button class="p" id="iGo">Publicar ideia</button></div>
-      <div id="iList" style="margin-top:14px;display:grid;gap:14px"></div>
+      <div class="bar" style="margin-top:14px"><select id="iFl"><option value="">Todas as categorias</option></select><select id="iSo"><option value="new">Mais recentes</option><option value="likes">Mais curtidas</option></select></div>
+      <div id="iList" style="display:grid;gap:14px"></div>
     </div>
     <div id="pK" class="hide">
       <div class="tip">🛡️ <span id="tipTx"></span></div>
@@ -348,6 +356,8 @@ details .dc{padding:0 16px 16px;line-height:1.6}details[open] .dc{animation:fu .
     </div></div>
   </div>
 </section>
+
+<dialog id="cdlg"><h2>Ajustar foto</h2><canvas id="cCv" width="280" height="280" style="width:100%;max-width:280px;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;display:block;margin:12px auto;background:#fff"></canvas><label for="cZ">Zoom</label><input id="cZ" type="range" min="1" max="3" step="0.01" value="1"><p class="mut" style="margin:8px 0 0">Arraste para enquadrar a foto.</p><div class="end"><button id="cX" type="button">Cancelar</button><button class="p" id="cOk" type="button">Usar foto</button></div></dialog>
 
 <dialog id="vdlg" class="vd"><div id="vBody"></div><div class="end vend" id="vAct"></div></dialog>
 
@@ -622,7 +632,7 @@ var db={
   }
 };
 var PF=['tel','mat','turno','bio','cal','luva','unif','emNome','emTel','sangue','capa','since'];
-var COVERS=[['#f97316','#dc2626'],['#0ea5e9','#6366f1'],['#10b981','#0f766e'],['#8b5cf6','#db2777'],['#f59e0b','#b45309'],['#475569','#0f172a']],COVERN=['Laranja','Oceano','Floresta','Aurora','Âmbar','Grafite'],pCapa=0,pDirty=false;
+var COVERS=[['#f97316','#dc2626'],['#0ea5e9','#6366f1'],['#10b981','#0f766e'],['#8b5cf6','#db2777'],['#f59e0b','#b45309'],['#475569','#0f172a']],COVERN=['Laranja','Oceano','Floresta','Aurora','Âmbar','Grafite'],pCapa=0,pHi=null,pDirty=false;
 function uRec(){var o={name:user.name,email:user.email,role:user.role,photo:user.photo||'',setor:user.setor||'',ts:Date.now()};PF.forEach(function(f){if(user[f]!==undefined&&user[f]!=='')o[f]=user[f]});return o}
 function capaIdx(c){c=parseInt(c);return c>=0&&c<COVERS.length?c:0}
 function applyCover(el,c){var v=COVERS[capaIdx(c)];el.style.setProperty('--c1',v[0]);el.style.setProperty('--c2',v[1])}
@@ -802,19 +812,45 @@ function drawProfileStats(){
   ev.slice(0,6).forEach(function(x){var d=mk('div','ti');d.appendChild(mk('div','ic',x.e));var t=mk('div','tx');t.appendChild(mk('b','',x.t));t.appendChild(mk('div','mut',when(x.ts)));d.appendChild(t);if(x.st)d.appendChild(tag(x.st));ac.appendChild(d)});
 }
 function drawProfile(){
-  pPhoto=null;pDirty=false;pCapa=capaIdx(user.capa);
+  pPhoto=null;pHi=null;pDirty=false;pCapa=capaIdx(user.capa);
   var v={pN:user.name,pSe:user.setor,pMat:user.mat,pTel:user.tel,pTu:user.turno,pBio:user.bio,pCal:user.cal,pLuva:user.luva,pUni:user.unif,pEn:user.emNome,pEt:user.emTel,pSg:user.sangue};
   Object.keys(v).forEach(function(i){$(i).value=v[i]||''});
   $('pE2').value=user.email;$('pR2').value=roleName(user.role);$('pPw').value=$('pPw2').value='';$('fPw3').classList.toggle('hide',!AUTH);
   $('pBc').textContent=$('pBio').value.length+'/160';$('pMsg').textContent='';$('pMsg').className='err';
-  setAv($('pAv'),user.photo,user.name);applyCover($('pCover'),pCapa);syncPhoto();drawSwatches();drawProfileHead();drawProfileStats();
+  setAv($('pAv'),user.photo,user.name);hiPhoto(user.email,function(d){if(d&&pPhoto===null)setAv($('pAv'),d,user.name)});applyCover($('pCover'),pCapa);syncPhoto();drawSwatches();drawProfileHead();drawProfileStats();
 }
 $('pP').addEventListener('input',function(){markDirty()});
 $('pBio').addEventListener('input',function(){$('pBc').textContent=this.value.length+'/160'});
 ['pTel','pEt'].forEach(function(i){$(i).addEventListener('input',function(){this.value=maskTel(this.value)})});
-$('pF').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
-  shrink(f,220,0.72).then(function(d){pPhoto=d;setAv($('pAv'),d,user.name);syncPhoto();markDirty()}).catch(function(){$('pMsg').className='err';$('pMsg').textContent='Não foi possível ler a imagem.'})};
-$('pRm').onclick=function(){pPhoto='';setAv($('pAv'),'',user.name);syncPhoto();markDirty()};
+function hiPhoto(e,cb){var id='av_'+k(e);if(P[id]!==undefined){cb(P[id]);return}db.get('photos/'+id).then(function(v){P[id]=typeof v==='string'?v:'';cb(P[id])}).catch(function(){})}
+var cr={img:null,z:1,x:0,y:0,b:1,url:''};
+function crS(){return cr.b*cr.z}
+function crClamp(){var s0=crS();cr.x=Math.min(0,Math.max(280-cr.img.width*s0,cr.x));cr.y=Math.min(0,Math.max(280-cr.img.height*s0,cr.y))}
+function crDraw(cv,n){var c=cv.getContext('2d'),f=n/280,s0=crS();c.fillStyle='#fff';c.fillRect(0,0,n,n);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cr.img,cr.x*f,cr.y*f,cr.img.width*s0*f,cr.img.height*s0*f)}
+function crOut(n,q){var cv=document.createElement('canvas');cv.width=cv.height=n;crDraw(cv,n);return cv.toDataURL('image/jpeg',q)}
+function openCrop(f){
+  var im=new Image();cr.url=URL.createObjectURL(f);
+  im.onerror=function(){URL.revokeObjectURL(cr.url);$('pMsg').className='err';$('pMsg').textContent='Não foi possível ler a imagem.'};
+  im.onload=function(){cr.img=im;cr.b=280/Math.min(im.width,im.height);cr.z=1;cr.x=(280-im.width*cr.b)/2;cr.y=(280-im.height*cr.b)/2;$('cZ').value=1;crDraw($('cCv'),280);$('cdlg').showModal()};
+  im.src=cr.url;
+}
+(function(){
+  var cv=$('cCv'),lx=0,ly=0,dn=false;
+  cv.onpointerdown=function(e){dn=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+  cv.onpointerup=cv.onpointercancel=function(){dn=false;cv.style.cursor='grab'};
+  cv.onpointermove=function(e){if(!dn)return;var r=280/cv.clientWidth;cr.x+=(e.clientX-lx)*r;cr.y+=(e.clientY-ly)*r;lx=e.clientX;ly=e.clientY;crClamp();crDraw(cv,280)};
+  $('cZ').oninput=function(){var o=crS(),cx=(140-cr.x)/o,cy=(140-cr.y)/o;cr.z=parseFloat(this.value);var n=crS();cr.x=140-cx*n;cr.y=140-cy*n;crClamp();crDraw(cv,280)};
+  function done(){URL.revokeObjectURL(cr.url);cr.img=null;$('cdlg').close()}
+  $('cX').onclick=done;
+  $('cOk').onclick=function(){
+    var hi=crOut(512,0.9),th=document.createElement('canvas'),im=new Image();
+    im.onload=function(){th.width=th.height=192;var c=th.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(im,0,0,192,192);
+      pHi=hi;pPhoto=th.toDataURL('image/jpeg',0.84);setAv($('pAv'),hi,user.name);syncPhoto();markDirty();done()};
+    im.src=hi;
+  };
+})();
+$('pF').onchange=function(){var f=this.files[0];this.value='';if(f)openCrop(f)};
+$('pRm').onclick=function(){pPhoto='';pHi='';setAv($('pAv'),'',user.name);syncPhoto();markDirty()};
 $('av').onclick=function(){if(user)setTab('P')};$('av').onkeydown=function(e){if(e.key==='Enter'&&user)setTab('P')};
 $('pS').onclick=async function(){
   var m=$('pMsg'),pw=$('pPw').value,nm=pv('pN'),tel=pv('pTel'),et=pv('pEt');m.className='err';m.textContent='';
@@ -827,6 +863,7 @@ $('pS').onclick=async function(){
     var vals={setor:pv('pSe').slice(0,40),mat:pv('pMat').slice(0,20),tel:tel,turno:$('pTu').value,bio:pv('pBio').slice(0,160),cal:$('pCal').value,luva:$('pLuva').value,unif:$('pUni').value,emNome:pv('pEn').slice(0,60),emTel:et,sangue:$('pSg').value,capa:pCapa};
     var us=jget('epi_users',{}),u=us[user.email];
     if(u){u.name=nm;if(pPhoto!==null)u.photo=pPhoto;Object.keys(vals).forEach(function(f){u[f]=vals[f]});sset('epi_users',JSON.stringify(us))}
+    if(pPhoto!==null){await db.put('photos/av_'+k(user.email),pHi||null);P['av_'+k(user.email)]=pHi||'';pHi=null}
     user.name=nm;Object.keys(vals).forEach(function(f){user[f]=vals[f]});if(pPhoto!==null)user.photo=pPhoto;pPhoto=null;pDirty=false;topbar();
     if(BASE)await db.put('users/'+k(user.email),uRec());
     $('pPw').value=$('pPw2').value='';syncPhoto();drawProfileHead();drawProfileStats();m.className='err ok';m.textContent=AUTH&&pw?'Perfil e senha atualizados ✅':'Perfil salvo ✅';
@@ -836,7 +873,7 @@ $('pS').onclick=async function(){
 function openUser(e){
   var self=user&&e===user.email,u=self?user:userBy(e);if(!u)return;
   var bx=$('vBody');bx.textContent='';var cv=mk('div','cover');applyCover(cv,u.capa);bx.appendChild(cv);
-  var b=mk('div','vb'),t=mk('div','vtop'),av=mk('div','av');setAv(av,u.photo,u.name);t.appendChild(av);
+  var b=mk('div','vb'),t=mk('div','vtop'),av=mk('div','av');setAv(av,u.photo,u.name);hiPhoto(u.email,function(d){if(d)setAv(av,d,u.name)});t.appendChild(av);
   var w=mk('div');w.style.paddingBottom='6px';w.appendChild(mk('h2','',u.name));
   w.appendChild(mk('span','tag '+(u.role==='almox'?'warn':'ok'),roleName(u.role)));w.appendChild(document.createTextNode(' '));
   w.appendChild(mk('span','tag '+(isOn(u)?'ok':''),isOn(u)?'● Online':'Visto '+(u.ts?when(u.ts):'—')));t.appendChild(w);b.appendChild(t);
@@ -865,14 +902,20 @@ function countTo(el,n){
 function drawIdeas(){
   if(!user)return;
   var box=$('iList');box.textContent='';
-  if(!D.ideas.length)box.appendChild(mk('div','empty','Nenhuma ideia ainda. Seja o primeiro a sugerir! 💡'));
-  D.ideas.slice(0,30).forEach(function(x){
-    var c=mk('div','card idea'),h=mk('div','ih'),av=mk('div','av');setAv(av,'',x.name);h.appendChild(av);
-    var w=mk('div');w.appendChild(mk('b','',x.name));w.appendChild(mk('div','mut',when(x.ts)));h.appendChild(w);
+  var fl=$('iFl').value,L=D.ideas.filter(function(x){return!fl||x.cat===fl});
+  if($('iSo').value==='likes')L=L.slice().sort(function(a,b){return Object.keys(b.likes||{}).length-Object.keys(a.likes||{}).length});
+  if(!L.length)box.appendChild(mk('div','empty',D.ideas.length?'Nenhuma ideia nessa categoria.':'Nenhuma ideia ainda. Seja o primeiro a sugerir! 💡'));
+  L.slice(0,30).forEach(function(x){
+    var c=mk('div','card idea'),h=mk('div','ih'),av=mk('div','av');setAv(av,'',x.anon?'?':x.name);h.appendChild(av);
+    var w=mk('div');w.appendChild(mk('b','',x.anon?'Anônimo'+(x.email===user.email?' (você)':''):x.name));w.appendChild(mk('div','mut',when(x.ts)));h.appendChild(w);
     if(x.email===user.email||user.role==='almox'){
       var d=btn('Excluir',function(){if(confirm('Excluir esta ideia?'))db.put('ideas/'+x.id,null).then(function(){dsig='';loadData()}).catch(function(){})},'d');d.style.marginLeft='auto';h.appendChild(d);
     }
-    c.appendChild(h);c.appendChild(mk('p','',x.text));
+    c.appendChild(h);
+    if(x.title)c.appendChild(mk('h3','it-t',x.title));
+    var tg=mk('div','itg');if(x.cat)tg.appendChild(mk('span','mchip','🏷️ '+x.cat));if(IMPC[x.imp])tg.appendChild(mk('span','tag '+IMPC[x.imp],'Impacto '+x.imp.toLowerCase()));if(x.loc)tg.appendChild(mk('span','mchip','📍 '+x.loc));
+    if(tg.children.length)c.appendChild(tg);
+    c.appendChild(mk('p','',x.text));
     var me=k(user.email),lk=Object.keys(x.likes||{}),on=lk.indexOf(me)>-1;
     c.appendChild(btn((on?'❤️ ':'🤍 ')+lk.length,function(){db.put('ideas/'+x.id+'/likes/'+me,on?null:true).then(function(){dsig='';loadData()}).catch(function(){})}));
     arr(x.c).sort(function(a,b){return a.ts-b.ts}).forEach(function(m){
@@ -888,11 +931,26 @@ function drawIdeas(){
     r.appendChild(inp);r.appendChild(btn('Enviar',go,'p'));c.appendChild(r);box.appendChild(c);
   });
 }
+var IMPC={Baixo:'ok',Médio:'warn',Alto:'bad'},ICATS=[['🦺','EPI'],['⚠️','Segurança'],['⚙️','Processo'],['📦','Estoque'],['🎓','Treinamento'],['✨','Outros']],iCat='',iImp='';
+function drawIdeaForm(){
+  var c=$('iCt');c.textContent='';ICATS.forEach(function(x){var b=mk('button','chip'+(iCat===x[1]?' on':''),x[0]+' '+x[1]);b.type='button';b.setAttribute('aria-pressed',String(iCat===x[1]));b.onclick=function(){iCat=x[1];drawIdeaForm()};c.appendChild(b)});
+  var g=$('iIp');g.textContent='';Object.keys(IMPC).forEach(function(n){var b=mk('button',iImp===n?'on':'',n);b.type='button';b.onclick=function(){iImp=iImp===n?'':n;drawIdeaForm()};g.appendChild(b)});
+}
+ICATS.forEach(function(x){var o=mk('option','',x[0]+' '+x[1]);o.value=x[1];$('iFl').appendChild(o)});
+$('iFl').onchange=$('iSo').onchange=drawIdeas;
+$('iT').addEventListener('input',function(){$('iCn').textContent=this.value.length+'/600'});
+drawIdeaForm();
 $('iGo').onclick=function(){
-  var m=$('iMsg'),t=$('iT').value.trim().slice(0,500);m.className='err';m.textContent='';
-  if(!t){m.textContent='Escreva sua ideia primeiro.';return}
-  var id=rnd(),x={id:id,email:user.email,name:user.name,text:t,ts:Date.now()};
-  db.put('ideas/'+id,x).then(function(){$('iT').value='';D.ideas.unshift(x);drawIdeas();m.className='err ok';m.textContent='Ideia publicada! 💡'}).catch(function(){m.textContent='Falha ao publicar. Verifique as regras do Firebase.'});
+  var m=$('iMsg'),ti=$('iTi').value.trim().slice(0,80),t=$('iT').value.trim().slice(0,600);m.className='err';m.textContent='';
+  if(!ti){m.textContent='Dê um título para a ideia.';return}
+  if(!iCat){m.textContent='Escolha uma categoria.';return}
+  if(t.length<20){m.textContent='Descreva melhor a ideia (mín. 20 caracteres).';return}
+  var id=rnd(),x={id:id,email:user.email,name:user.name,title:ti,cat:iCat,text:t,ts:Date.now()},lo=$('iLo').value.trim().slice(0,60);
+  if(iImp)x.imp=iImp;if(lo)x.loc=lo;if($('iAn').checked)x.anon=true;
+  db.put('ideas/'+id,x).then(function(){
+    $('iTi').value=$('iT').value=$('iLo').value='';$('iAn').checked=false;$('iCn').textContent='0/600';iCat=iImp='';drawIdeaForm();
+    D.ideas.unshift(x);drawIdeas();m.className='err ok';m.textContent='Ideia publicada! 💡'
+  }).catch(function(){m.textContent='Falha ao publicar. Verifique as regras do Firebase.'});
 };
 (function(){
   var T=['EPI só vale com CA válido: confira o número impresso no equipamento antes de usar.','O EPI é a última barreira: ele protege, mas não elimina o risco. Comunique situações inseguras.','Capacete trincado, luva furada ou óculos muito riscado? Peça a troca. Equipamento danificado não protege.','Ajuste importa: tamanho errado ou fivela frouxa reduz a proteção.','Protetor auricular só funciona se estiver bem encaixado durante toda a exposição ao ruído.','Em trabalho em altura, confira cinto, talabarte e ponto de ancoragem antes de cada uso.','Higienize e guarde o EPI conforme a orientação do fabricante, longe de calor, solventes e sol direto.','Sentiu que o EPI não está adequado? Avise o responsável. Comunicar é dever do trabalhador.'];
